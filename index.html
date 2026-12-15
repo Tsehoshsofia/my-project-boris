@@ -46,63 +46,13 @@ tw-passage p { margin: 5px 0 !important; padding: 0 !important; }
 /* ============================================================ */
 /* 2. ФОНОВЫЕ ИЗОБРАЖЕНИЯ ДЛЯ ВСЕХ БЛОКОВ */
 /* ============================================================ */
-tw-story[tags~="l1"] { background-image: url("7.jpeg"); }
-tw-story[tags~="l2"] { background-image: url("print.jpeg"); }
+tw-story[tags~="l1"] { background-image: url("Борис.jpeg") !important; }
 
-/* Сначала идут ОБЩИЕ правила */
-tw-story[tags~="l3"], tw-story[tags~="l13"], tw-story[tags~="l20"],
-tw-story[tags~="l23"], tw-story[tags~="l29"], tw-story[tags~="l37"],
-tw-story[tags~="l43"], tw-story[tags~="l54"], tw-story[tags~="l60"],
-tw-story[tags~="l66"] { background-image: url("9.jpeg") !important; }
-
-tw-story[tags~="l72"] { background-image: url("25.jpeg") !important; }
-
-tw-story[tags~="l4"], tw-story[tags~="l5"], tw-story[tags~="l9"],
-tw-story[tags~="l6"], tw-story[tags~="l7"], tw-story[tags~="l11"],
-tw-story[tags~="l15"], tw-story[tags~="l19"], tw-story[tags~="l21"],
-tw-story[tags~="l26"], tw-story[tags~="l27"], tw-story[tags~="l33"],
-tw-story[tags~="l34"], tw-story[tags~="l35"], tw-story[tags~="l41"],
-tw-story[tags~="l42"], tw-story[tags~="l48"], tw-story[tags~="l49"],
-tw-story[tags~="l50"], tw-story[tags~="l55"], tw-story[tags~="l56"],
-tw-story[tags~="l57"], tw-story[tags~="l62"], tw-story[tags~="l64"],
-tw-story[tags~="l69"], tw-story[tags~="l70"], tw-story[tags~="l71"] { 
-    background-image: url("15.jpeg") !important; 
-}
-
-tw-story[tags~="l4"], tw-story[tags~="l5"], tw-story[tags~="l9"],
-tw-story[tags~="l10"], tw-story[tags~="l14"], tw-story[tags~="l17"],
-tw-story[tags~="l18"], tw-story[tags~="l24"], tw-story[tags~="l25"],
-tw-story[tags~="l30"], tw-story[tags~="l31"], tw-story[tags~="l32"],
-tw-story[tags~="l38"], tw-story[tags~="l39"], tw-story[tags~="l44"],
-tw-story[tags~="l45"], tw-story[tags~="l46"], tw-story[tags~="l51"],
-tw-story[tags~="l52"], tw-story[tags~="l53"], tw-story[tags~="l59"],
-tw-story[tags~="l61"], tw-story[tags~="l65"], tw-story[tags~="l67"],
-tw-story[tags~="l68"] { background-image: url("4.jpeg") !important; }
-
-tw-story[tags~="l8"], tw-story[tags~="l16"], tw-story[tags~="l22"],
-tw-story[tags~="l28"], tw-story[tags~="l36"], tw-story[tags~="l40"],
-tw-story[tags~="l47"], tw-story[tags~="l58"], tw-story[tags~="l63"] {
-    background-image: url("белый_фон.jpeg") !important; 
-}
-
-/* Конкретные ситуации */
-tw-story[tags~="sit1"] { background-image: url("добавить_авто.jpeg") !important; }
-tw-story[tags~="sit2"] { background-image: url("добавить_авто.jpeg") !important; }
-tw-story[tags~="sit3"] { background-image: url("салон_красоты.jpeg") !important; }
-tw-story[tags~="sit5"] { background-image: url("пылесос.jpeg") !important; }
-tw-story[tags~="sit6"] { background-image: url("книга.jpeg") !important; }
-tw-story[tags~="sit7"] { background-image: url("корзина_товаров.jpeg") !important; }
-tw-story[tags~="sit_remove"] { background-image: url("удалить_корзина.jpeg") !important; }
-tw-story[tags~="sit9"] { background-image: url("запись_доктор.jpeg") !important; }
-tw-story[tags~="sit10"] { background-image: url("бокс.jpeg") !important; }
-
-tw-story[tags~="sit11"] { background-image: url("iphone.jpeg") !important; }
-tw-story[tags~="sit12"] { background-image: url("наушники.jpeg") !important; }
-tw-story[tags~="sit13"] { background-image: url("пароль_вред.jpeg") !important; }
-tw-story[tags~="sit14"] { background-image: url("наушники.jpeg") !important; }
-tw-story[tags~="sit15"] { background-image: url("администратор.jpeg") !important; }
-tw-story[tags~="sit16"] { background-image: url("каталог.jpeg") !important; }
-tw-story[tags~="sit_final"] { background-image: url("пароль_вред.jpeg") !important; }
+tw-story[tags~="l2"],
+tw-story[tags~="l3"],
+tw-story[tags~="l4"],
+tw-story[tags~="l15"],
+tw-story[tags~="sit"] { background-image: url("двигатель.jpeg") !important; }
 
 /* ============================================================ */
 /* 3. БАЗОВЫЕ СТИЛИ ДЛЯ ВСЕХ КАРТОЧЕК (ТОЛЬКО ПОЗИЦИОНИРОВАНИЕ) */
@@ -121,9 +71,13 @@ tw-passage[tags]:not([tags~="l1"]) {
 //* ============================================================ */
 /* 4. СПЕЦИАЛЬНЫЕ СТИЛИ ТОЛЬКО ДЛЯ СИТУАЦИЙ В СПИСКАХ (ТЕГ sit) */
 /* ============================================================ */
-tw-passage[tags~="sit"] { 
+tw-passage[tags~="sit"] {
+    max-height: 80vh !important;
+    overflow-y: auto !important;
+    bottom: 5vh !important;
     width: 750px !important;
     max-width: calc(100% - 40px) !important;
+}
     
     /* ДЕЛАЕМ ПОДЛОЖКУ ПЛОТНЕЕ (95% белого) */
     background-color: rgba(255, 255, 255, 0.95) !important; 
