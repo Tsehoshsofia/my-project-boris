@@ -735,6 +735,63 @@ tw-passage[tags~="l1"] tw-link:hover {
         left: 3vw !important;
         top: 2vh !important;
     }
+/* ============================================================ */
+/* ФОНЫ ДЛЯ «ВЕРНО» (l3) И «НЕ ВЕРНО» (l4) + ПОДПИСИ */
+/* ============================================================ */
+
+/* Фон для правильных ответов («Верно») */
+tw-story[tags~="l3"] {
+    background-image: url("верно.jpeg") !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Фон для неправильных ответов («Не верно») */
+tw-story[tags~="l4"] {
+    background-image: url("неверно.jpeg") !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Делаем карточку чуть прозрачнее, чтобы фото на фоне было видно */
+tw-passage[tags~="l3"],
+tw-passage[tags~="l4"] {
+    background-color: rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(3px) !important;
+    -webkit-backdrop-filter: blur(3px) !important;
+    border: 2px solid rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Оформляем подпись «Верно» как заметный бейдж */
+.success-word {
+    display: inline-block !important;
+    padding: 6px 16px !important;
+    margin-bottom: 10px !important;
+    border-radius: 10px !important;
+    font-size: 22px !important;
+    font-weight: bold !important;
+    color: #064e1c !important;
+    background-color: rgba(105, 240, 174, 0.88) !important;
+    border: 2px solid #008000 !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Оформляем подпись «Не верно» как заметный бейдж */
+.error-word {
+    display: inline-block !important;
+    padding: 6px 16px !important;
+    margin-bottom: 10px !important;
+    border-radius: 10px !important;
+    font-size: 22px !important;
+    font-weight: bold !important;
+    color: #660000 !important;
+    background-color: rgba(255, 138, 128, 0.88) !important;
+    border: 2px solid #CC0000 !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12) !important;
+}
+    
 }
 </style><script role="script" id="twine-user-script" type="text/twine-javascript"></script><tw-tag name="l1" color="green"></tw-tag><tw-tag name="l2" color="purple"></tw-tag><tw-tag name="l3" color="green"></tw-tag><tw-tag name="l4" color="green"></tw-tag><tw-tag name="l15" color="purple"></tw-tag>
 <tw-passagedata pid="1" name="Борис" tags="l1" position="800,100" size="100,100">(set: $history to (a:), $correct to 0, $wrong to 0, $perfect to true, $attemptHistory to (a:), $resetFlag to true, $attempts to 0)<div class="cloud-text">Здравствуйте. Я Борис - преподаватель дисциплины «Устройство автомобиля» и автоэксперт. Провожу экспертизы и готов поделиться опытом. В автосервисе произошли сбои: клиенты жалуются на перегрев, отказы тормозов и поломки в пути. Ваша задача - разобраться в устройстве узлов и найти ошибки.</div>
