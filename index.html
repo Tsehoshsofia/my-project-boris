@@ -14,495 +14,162 @@
 /* 1. БАЗОВЫЕ НАСТРОЙКИ, ШРИФТ И ПЕРЕНОСЫ */ 
 /* ============================================================ */
 
+/* ============================================================ */
+/* ТЁМНАЯ ТЕМА ДЛЯ КУРСА «УСТРОЙСТВО АВТОМОБИЛЯ» */
+/* ============================================================ */
+
 body {
-    background-color: #FFFFFF !important;
+    background-color: #121212 !important;
 }
 
 tw-story {
-    background-color: #FFFFFF !important;
-    background-size: cover; /* Картинка на весь экран */
+    background-color: #121212 !important;
+    color: #e0e0e0 !important;
+    background-size: cover;
     background-repeat: no-repeat;
     background-position: center;
 }
 
-tw-story, 
-tw-passage, 
-tw-link, 
+/* Затемняем фоновые изображения, чтобы текст оставался читаемым */
+tw-story::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 0;
+    pointer-events: none;
+}
+
+tw-passage {
+    z-index: 1;
+}
+
+/* Базовый шрифт и цвет текста */
+tw-story,
+tw-passage,
+tw-link,
 .enchantment-link,
 .success-word,
 .error-word,
 tw-error,
-h1, h2, h3, h4, h5, h6, 
+h1, h2, h3, h4, h5, h6,
 p, span, div, code, li, ul {
     font-family: "Times New Roman", Times, serif !important;
     line-height: 1.4 !important;
+    color: #e0e0e0 !important;
 }
 
-/* Убираем лишние пустые строки и отступы абзацев */
-tw-story tw-consecutive-br { display: none !important; }
-tw-story br { display: block !important; content: "" !important; margin-bottom: 0px !important; }    
-tw-passage p { margin: 5px 0 !important; padding: 0 !important; }
-
-/* ============================================================ */
-/* 2. ФОНОВЫЕ ИЗОБРАЖЕНИЯ ДЛЯ ВСЕХ БЛОКОВ */
-/* ============================================================ */
-tw-story[tags~="l1"] { background-image: url("7.jpeg"); }
-tw-story[tags~="l2"] { background-image: url("print.jpeg"); }
-
-/* Сначала идут ОБЩИЕ правила */
-tw-story[tags~="l3"], tw-story[tags~="l13"], tw-story[tags~="l20"],
-tw-story[tags~="l23"], tw-story[tags~="l29"], tw-story[tags~="l37"],
-tw-story[tags~="l43"], tw-story[tags~="l54"], tw-story[tags~="l60"],
-tw-story[tags~="l66"] { background-image: url("9.jpeg") !important; }
-
-tw-story[tags~="l72"] { background-image: url("25.jpeg") !important; }
-
-tw-story[tags~="l4"], tw-story[tags~="l5"], tw-story[tags~="l9"],
-tw-story[tags~="l6"], tw-story[tags~="l7"], tw-story[tags~="l11"],
-tw-story[tags~="l15"], tw-story[tags~="l19"], tw-story[tags~="l21"],
-tw-story[tags~="l26"], tw-story[tags~="l27"], tw-story[tags~="l33"],
-tw-story[tags~="l34"], tw-story[tags~="l35"], tw-story[tags~="l41"],
-tw-story[tags~="l42"], tw-story[tags~="l48"], tw-story[tags~="l49"],
-tw-story[tags~="l50"], tw-story[tags~="l55"], tw-story[tags~="l56"],
-tw-story[tags~="l57"], tw-story[tags~="l62"], tw-story[tags~="l64"],
-tw-story[tags~="l69"], tw-story[tags~="l70"], tw-story[tags~="l71"] { 
-    background-image: url("15.jpeg") !important; 
-}
-
-tw-story[tags~="l4"], tw-story[tags~="l5"], tw-story[tags~="l9"],
-tw-story[tags~="l10"], tw-story[tags~="l14"], tw-story[tags~="l17"],
-tw-story[tags~="l18"], tw-story[tags~="l24"], tw-story[tags~="l25"],
-tw-story[tags~="l30"], tw-story[tags~="l31"], tw-story[tags~="l32"],
-tw-story[tags~="l38"], tw-story[tags~="l39"], tw-story[tags~="l44"],
-tw-story[tags~="l45"], tw-story[tags~="l46"], tw-story[tags~="l51"],
-tw-story[tags~="l52"], tw-story[tags~="l53"], tw-story[tags~="l59"],
-tw-story[tags~="l61"], tw-story[tags~="l65"], tw-story[tags~="l67"],
-tw-story[tags~="l68"] { background-image: url("4.jpeg") !important; }
-
-tw-story[tags~="l8"], tw-story[tags~="l16"], tw-story[tags~="l22"],
-tw-story[tags~="l28"], tw-story[tags~="l36"], tw-story[tags~="l40"],
-tw-story[tags~="l47"], tw-story[tags~="l58"], tw-story[tags~="l63"] {
-    background-image: url("белый_фон.jpeg") !important; 
-}
-
-/* Конкретные ситуации */
-tw-story[tags~="sit1"] { background-image: url("добавить_авто.jpeg") !important; }
-tw-story[tags~="sit2"] { background-image: url("добавить_авто.jpeg") !important; }
-tw-story[tags~="sit3"] { background-image: url("салон_красоты.jpeg") !important; }
-tw-story[tags~="sit5"] { background-image: url("пылесос.jpeg") !important; }
-tw-story[tags~="sit6"] { background-image: url("книга.jpeg") !important; }
-tw-story[tags~="sit7"] { background-image: url("корзина_товаров.jpeg") !important; }
-tw-story[tags~="sit_remove"] { background-image: url("удалить_корзина.jpeg") !important; }
-tw-story[tags~="sit9"] { background-image: url("запись_доктор.jpeg") !important; }
-tw-story[tags~="sit10"] { background-image: url("бокс.jpeg") !important; }
-
-tw-story[tags~="sit11"] { background-image: url("iphone.jpeg") !important; }
-tw-story[tags~="sit12"] { background-image: url("наушники.jpeg") !important; }
-tw-story[tags~="sit13"] { background-image: url("пароль_вред.jpeg") !important; }
-tw-story[tags~="sit14"] { background-image: url("наушники.jpeg") !important; }
-tw-story[tags~="sit15"] { background-image: url("администратор.jpeg") !important; }
-tw-story[tags~="sit16"] { background-image: url("каталог.jpeg") !important; }
-tw-story[tags~="sit_final"] { background-image: url("пароль_вред.jpeg") !important; }
-
-/* ============================================================ */
-/* 3. БАЗОВЫЕ СТИЛИ ДЛЯ ВСЕХ КАРТОЧЕК (ТОЛЬКО ПОЗИЦИОНИРОВАНИЕ) */
-/* ============================================================ */
-tw-passage[tags]:not([tags~="l1"]) { 
-    position: fixed !important;
-    bottom: 5vh !important;   
-    top: auto !important;
-    left: 0 !important;     
-    right: 0 !important;    
-    margin: 0 auto !important; 
-    z-index: 10 !important;
-}
-
-/* ============================================================ */
-//* ============================================================ */
-/* 4. СПЕЦИАЛЬНЫЕ СТИЛИ ТОЛЬКО ДЛЯ СИТУАЦИЙ В СПИСКАХ (ТЕГ sit) */
-/* ============================================================ */
-tw-passage[tags~="sit"] { 
-    width: 750px !important;
-    max-width: calc(100% - 40px) !important;
-    
-    /* ДЕЛАЕМ ПОДЛОЖКУ ПЛОТНЕЕ (95% белого) */
-    background-color: rgba(255, 255, 255, 0.95) !important; 
-    
-    /* ДОБАВЛЯЕМ ЛЕГКОЕ РАЗМЫТИЕ, чтобы картинка не мешала читать */
-    backdrop-filter: blur(8px) !important; 
+/* Карточки ситуаций (sit) */
+tw-passage[tags~="sit"] {
+    background-color: rgba(30, 30, 30, 0.94) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+    backdrop-filter: blur(8px) !important;
     -webkit-backdrop-filter: blur(8px) !important;
-    
-    /* Тень и скругление */
-    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.25) !important; 
-    border-radius: 20px !important;   
-    border: 1px solid rgba(255, 255, 255, 0.5) !important;
-    
-    padding: 30px 35px !important;         
-    
-    /* Размер текста 20px */
-    font-size: 20px !important;       
-    font-weight: normal !important;     
-    line-height: 1.5 !important;      
-    color: #111111 !important; /* Сделали цвет почти черным для контраста */
-    text-shadow: none !important; 
-    
-    /* Прокрутка, если текст длинный */
-    max-height: 80vh !important; 
-    overflow-y: auto !important; 
 }
 
-/* Заголовок внутри ситуаций */
 tw-passage[tags~="sit"] h2 {
-    font-size: 28px !important;
-    font-weight: bold !important;
-    margin-top: 0 !important;
-    margin-bottom: 20px !important;
-    color: #000000 !important;
-    border-bottom: 3px solid #4169E1 !important;
-    padding-bottom: 10px !important;
+    color: #ffffff !important;
+    border-bottom: 3px solid #4a90e2 !important;
 }
 
-/* Код внутри ситуаций */
 tw-passage[tags~="sit"] code {
-    font-family: 'Consolas', 'Courier New', monospace !important;
-    font-size: 18px !important;
-    font-weight: normal !important;
-    background-color: rgba(65, 105, 225, 0.1) !important; 
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
-    color: #c7254e !important;
-    display: inline-block !important;
-    margin: 5px 0 !important;
+    background-color: rgba(74, 144, 226, 0.15) !important;
+    color: #ff8a80 !important;
 }
 
 /* Кнопки внутри ситуаций */
 tw-passage[tags~="sit"] tw-link {
-    display: block !important;
-    width: 100% !important;
-    max-width: 500px !important;
-    margin: 15px auto !important; 
-    padding: 12px 20px !important;
-    background-color: #F4F9FF !important; 
-    border: 2px solid #4169E1 !important; 
-    border-radius: 10px !important; 
-    color: #4169E1 !important; 
-    font-size: 18px !important;
-    font-weight: bold !important;
-    text-align: center !important; 
-    text-decoration: none !important;
-    transition: all 0.2s ease-in-out !important; 
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05) !important;
+    background-color: #1e2a3a !important;
+    border: 2px solid #4a90e2 !important;
+    color: #8ab4f8 !important;
 }
 
 tw-passage[tags~="sit"] tw-link:hover {
-    background-color: #4169E1 !important;
-    color: #FFFFFF !important;
-    transform: translateY(-2px) !important; 
-    box-shadow: 0 5px 12px rgba(65, 105, 225, 0.3) !important;
-}
-/* ============================================================ */
-/* 5. ВОПРОСЫ (ТЕКСТ ПО ШИРИНЕ, КНОПКИ ПО ЦЕНТРУ) */
-/* ============================================================ */
-tw-passage[tags~="l2"], tw-passage[tags~="l8"], tw-passage[tags~="l16"], 
-tw-passage[tags~="l22"], tw-passage[tags~="l28"], tw-passage[tags~="l36"], 
-tw-passage[tags~="l40"], tw-passage[tags~="l47"], tw-passage[tags~="l58"], 
-tw-passage[tags~="l63"] {
-    text-align: justify !important; 
-    text-justify: inter-word !important; 
-    color: #000000 !important;
-    max-height: 80vh !important; 
-    overflow-y: auto !important; 
-    padding: 20px !important;
-    background-color: rgba(255, 255, 255, 0.85) !important; 
-    border-radius: 15px !important;
-    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.15) !important;
-    width: 700px !important;
-    max-width: calc(100% - 40px) !important;
-    font-size: 18px !important;
+    background-color: #4a90e2 !important;
+    color: #ffffff !important;
 }
 
-/* Кнопки внутри вопросов */
-tw-passage[tags~="l2"] tw-link, tw-passage[tags~="l8"] tw-link, 
-tw-passage[tags~="l16"] tw-link, tw-passage[tags~="l22"] tw-link, 
-tw-passage[tags~="l28"] tw-link, tw-passage[tags~="l36"] tw-link, 
-tw-passage[tags~="l40"] tw-link, tw-passage[tags~="l47"] tw-link, 
-tw-passage[tags~="l58"] tw-link, tw-passage[tags~="l63"] tw-link {
-    display: block !important;
-    width: 100% !important;
-    max-width: 450px !important;
-    margin: 8px auto !important; 
-    padding: 12px 15px !important;
-    background-color: #F4F9FF !important; 
-    border: 2px solid #4169E1 !important; 
-    border-radius: 10px !important; 
-    color: #4169E1 !important; 
-    font-size: 18px !important;
-    font-weight: bold !important;
-    text-align: center !important; 
-    text-decoration: none !important;
-    transition: all 0.2s ease-in-out !important; 
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05) !important;
+/* Вопросы (l2 и др.) */
+tw-passage[tags~="l2"] {
+    background-color: rgba(30, 30, 30, 0.92) !important;
+    color: #e0e0e0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
-tw-passage[tags~="l2"] tw-link:hover, tw-passage[tags~="l8"] tw-link:hover, 
-tw-passage[tags~="l16"] tw-link:hover, tw-passage[tags~="l22"] tw-link:hover, 
-tw-passage[tags~="l28"] tw-link:hover, tw-passage[tags~="l36"] tw-link:hover, 
-tw-passage[tags~="l40"] tw-link:hover, tw-passage[tags~="l47"] tw-link:hover, 
-tw-passage[tags~="l58"] tw-link:hover, tw-passage[tags~="l63"] tw-link:hover {
-    background-color: #4169E1 !important;
-    color: #FFFFFF !important;
-    transform: translateY(-2px) !important; 
-    box-shadow: 0 5px 12px rgba(65, 105, 225, 0.3) !important;
+tw-passage[tags~="l2"] tw-link {
+    background-color: #1e2a3a !important;
+    border: 2px solid #4a90e2 !important;
+    color: #8ab4f8 !important;
 }
 
-/* ============================================================ */
-/* 6. БЛОКИ "ВЕРНО" И "НЕ ВЕРНО" */
-/* ============================================================ */
-tw-passage[tags~="l3"], tw-passage[tags~="l13"], tw-passage[tags~="l20"], 
-tw-passage[tags~="l23"], tw-passage[tags~="l29"], tw-passage[tags~="l37"], 
-tw-passage[tags~="l43"], tw-passage[tags~="l54"], tw-passage[tags~="l60"], 
-tw-passage[tags~="l66"], tw-passage[tags~="l72"] {
-    text-align: justify !important; 
-    text-justify: inter-word !important;
-    color: #000000 !important;
-    max-height: none !important; 
-    overflow-y: visible !important; 
-    padding: 20px 25px !important;
-    font-size: 16px !important; 
-    line-height: 1.4 !important; 
-    
-    width: 90vw !important; 
-    max-width: 850px !important; 
-    bottom: 2vh !important; 
-    background-color: rgba(255, 255, 255, 0.85) !important;
-    border-radius: 15px !important;
-    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.15) !important;
+tw-passage[tags~="l2"] tw-link:hover {
+    background-color: #4a90e2 !important;
+    color: #ffffff !important;
 }
 
-tw-passage[tags~="l72"] div {
-    font-size: 15px !important;
-    line-height: 1.2 !important;
+/* Блоки «Верно / Не верно» */
+tw-passage[tags~="l3"] {
+    background-color: rgba(30, 30, 30, 0.92) !important;
+    color: #e0e0e0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
-/* Слово "Верно" (зеленое, в строку) */
-.success-word { 
-    color: #008000 !important; 
-    font-weight: bold !important;
-    font-size: 20px !important;
-    display: inline !important;
+.success-word {
+    color: #69f0ae !important;
 }
 
-/* Слово "Не верно" (красное, в строку) */
-.error-word { 
-    color: #CC0000 !important; 
-    display: inline !important; 
-    font-size: 20px !important;
-    font-weight: bold !important;
+.error-word {
+    color: #ff5252 !important;
 }
 
-/* Кнопки для карточек с правильными ответами и пояснениями */
-tw-passage[tags~="l3"] tw-link, tw-passage[tags~="l13"] tw-link,
-tw-passage[tags~="l20"] tw-link, tw-passage[tags~="l23"] tw-link,
-tw-passage[tags~="l29"] tw-link, tw-passage[tags~="l37"] tw-link,
-tw-passage[tags~="l43"] tw-link, tw-passage[tags~="l54"] tw-link,
-tw-passage[tags~="l60"] tw-link, tw-passage[tags~="l66"] tw-link,
-tw-passage[tags~="l72"] tw-link,
-tw-passage[tags~="l4"] tw-link, tw-passage[tags~="l5"] tw-link, 
-tw-passage[tags~="l6"] tw-link, tw-passage[tags~="l7"] tw-link,
-tw-passage[tags~="l9"] tw-link, tw-passage[tags~="l10"] tw-link, 
-tw-passage[tags~="l11"] tw-link, tw-passage[tags~="l14"] tw-link, 
-tw-passage[tags~="l17"] tw-link, tw-passage[tags~="l18"] tw-link, 
-tw-passage[tags~="l24"] tw-link, tw-passage[tags~="l25"] tw-link, 
-tw-passage[tags~="l30"] tw-link, tw-passage[tags~="l31"] tw-link, 
-tw-passage[tags~="l32"] tw-link, tw-passage[tags~="l38"] tw-link, 
-tw-passage[tags~="l39"] tw-link, tw-passage[tags~="l44"] tw-link, 
-tw-passage[tags~="l45"] tw-link, tw-passage[tags~="l46"] tw-link, 
-tw-passage[tags~="l51"] tw-link, tw-passage[tags~="l52"] tw-link, 
-tw-passage[tags~="l53"] tw-link, tw-passage[tags~="l59"] tw-link, 
-tw-passage[tags~="l61"] tw-link, tw-passage[tags~="l65"] tw-link, 
-tw-passage[tags~="l67"] tw-link, tw-passage[tags~="l68"] tw-link,
-tw-passage[tags~="l203"] tw-link, tw-passage[tags~="l205"] tw-link,
-tw-passage[tags~="l210"] tw-link, tw-passage[tags~="l213"] tw-link,
-tw-passage[tags~="l215"] tw-link, tw-passage[tags~="l218"] tw-link,
-tw-passage[tags~="l220"] tw-link, tw-passage[tags~="l223"] tw-link,
-tw-passage[tags~="l225"] tw-link, tw-passage[tags~="l228"] tw-link,
-tw-passage[tags~="l230"] tw-link, tw-passage[tags~="l234"] tw-link,
-tw-passage[tags~="l235"] tw-link, tw-passage[tags~="l239"] tw-link,
-tw-passage[tags~="l240"] tw-link, tw-passage[tags~="l243"] tw-link,
-tw-passage[tags~="l245"] tw-link, tw-passage[tags~="l248"] tw-link,
-tw-passage[tags~="l250"] tw-link {
-    text-align: center !important;
-    display: block !important;    
-    width: 100% !important;
-    max-width: 450px !important;
-    margin: 15px auto 8px auto !important;  
-    padding: 12px 15px !important;
-    
-    background-color: #F4F9FF !important; 
-    border: 2px solid #4169E1 !important; 
-    border-radius: 10px !important; 
-    color: #4169E1 !important; 
-    font-size: 18px !important;
-    font-weight: bold !important;
-    text-decoration: none !important;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05) !important;
-    transition: all 0.2s ease-in-out !important; 
+/* Пояснения */
+tw-passage[tags~="l15"] {
+    background-color: rgba(30, 30, 30, 0.92) !important;
+    color: #e0e0e0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
-tw-passage[tags~="l3"] tw-link:hover, tw-passage[tags~="l13"] tw-link:hover,
-tw-passage[tags~="l20"] tw-link:hover, tw-passage[tags~="l23"] tw-link:hover,
-tw-passage[tags~="l29"] tw-link:hover, tw-passage[tags~="l37"] tw-link:hover,
-tw-passage[tags~="l43"] tw-link:hover, tw-passage[tags~="l54"] tw-link:hover,
-tw-passage[tags~="l60"] tw-link:hover, tw-passage[tags~="l66"] tw-link:hover,
-tw-passage[tags~="l72"] tw-link:hover,
-tw-passage[tags~="l4"] tw-link:hover, tw-passage[tags~="l5"] tw-link:hover,
-tw-passage[tags~="l6"] tw-link:hover, tw-passage[tags~="l7"] tw-link:hover,
-tw-passage[tags~="l9"] tw-link:hover, tw-passage[tags~="l10"] tw-link:hover,
-tw-passage[tags~="l11"] tw-link:hover, tw-passage[tags~="l14"] tw-link:hover,
-tw-passage[tags~="l17"] tw-link:hover, tw-passage[tags~="l18"] tw-link:hover,
-tw-passage[tags~="l24"] tw-link:hover, tw-passage[tags~="l25"] tw-link:hover,
-tw-passage[tags~="l30"] tw-link:hover, tw-passage[tags~="l31"] tw-link:hover,
-tw-passage[tags~="l32"] tw-link:hover, tw-passage[tags~="l38"] tw-link:hover,
-tw-passage[tags~="l39"] tw-link:hover, tw-passage[tags~="l44"] tw-link:hover,
-tw-passage[tags~="l45"] tw-link:hover, tw-passage[tags~="l46"] tw-link:hover,
-tw-passage[tags~="l51"] tw-link:hover, tw-passage[tags~="l52"] tw-link:hover,
-tw-passage[tags~="l53"] tw-link:hover, tw-passage[tags~="l59"] tw-link:hover,
-tw-passage[tags~="l61"] tw-link:hover, tw-passage[tags~="l65"] tw-link:hover,
-tw-passage[tags~="l67"] tw-link:hover, tw-passage[tags~="l68"] tw-link:hover,
-tw-passage[tags~="l203"] tw-link:hover, tw-passage[tags~="l205"] tw-link:hover,
-tw-passage[tags~="l210"] tw-link:hover, tw-passage[tags~="l213"] tw-link:hover,
-tw-passage[tags~="l215"] tw-link:hover, tw-passage[tags~="l218"] tw-link:hover,
-tw-passage[tags~="l220"] tw-link:hover, tw-passage[tags~="l223"] tw-link:hover,
-tw-passage[tags~="l225"] tw-link:hover, tw-passage[tags~="l228"] tw-link:hover,
-tw-passage[tags~="l230"] tw-link:hover, tw-passage[tags~="l234"] tw-link:hover,
-tw-passage[tags~="l235"] tw-link:hover, tw-passage[tags~="l239"] tw-link:hover,
-tw-passage[tags~="l240"] tw-link:hover, tw-passage[tags~="l243"] tw-link:hover,
-tw-passage[tags~="l245"] tw-link:hover, tw-passage[tags~="l248"] tw-link:hover,
-tw-passage[tags~="l250"] tw-link:hover {
-    background-color: #4169E1 !important;
-    color: #FFFFFF !important;
-    transform: translateY(-2px) !important; 
-    box-shadow: 0 5px 12px rgba(65, 105, 225, 0.3) !important;
+/* Ссылки в целом */
+tw-link {
+    color: #8ab4f8 !important;
 }
 
-tw-passage[tags~="l66"] { font-size: 19px !important; padding-top: 20px !important; padding-bottom: 15px !important; line-height: 1.2 !important; }
-
-/* ============================================================ */
-/* 7. ПОЯСНЕНИЯ (БЕЗ ОГРОМНЫХ ОТСТУПОВ) */
-/* ============================================================ */
-tw-passage[tags~="l4"], tw-passage[tags~="l5"], tw-passage[tags~="l6"], 
-tw-passage[tags~="l7"], tw-passage[tags~="l9"], tw-passage[tags~="l10"], 
-tw-passage[tags~="l11"], tw-passage[tags~="l14"], tw-passage[tags~="l15"], 
-tw-passage[tags~="l17"], tw-passage[tags~="l18"], tw-passage[tags~="l19"], 
-tw-passage[tags~="l21"], tw-passage[tags~="l24"], tw-passage[tags~="l25"], 
-tw-passage[tags~="l26"], tw-passage[tags~="l27"], tw-passage[tags~="l30"], 
-tw-passage[tags~="l31"], tw-passage[tags~="l32"], tw-passage[tags~="l33"], 
-tw-passage[tags~="l34"], tw-passage[tags~="l35"], tw-passage[tags~="l38"], 
-tw-passage[tags~="l39"], tw-passage[tags~="l41"], tw-passage[tags~="l42"], 
-tw-passage[tags~="l44"], tw-passage[tags~="l45"], tw-passage[tags~="l46"], 
-tw-passage[tags~="l48"], tw-passage[tags~="l49"], tw-passage[tags~="l50"], 
-tw-passage[tags~="l51"], tw-passage[tags~="l52"], tw-passage[tags~="l53"], 
-tw-passage[tags~="l55"], tw-passage[tags~="l56"], tw-passage[tags~="l57"], 
-tw-passage[tags~="l59"], tw-passage[tags~="l61"], tw-passage[tags~="l62"], 
-tw-passage[tags~="l64"], tw-passage[tags~="l65"], tw-passage[tags~="l67"], 
-tw-passage[tags~="l68"], tw-passage[tags~="l69"], tw-passage[tags~="l70"], 
-tw-passage[tags~="l71"],
-tw-passage[tags~="l203"], tw-passage[tags~="l205"], tw-passage[tags~="l210"],
-tw-passage[tags~="l213"], tw-passage[tags~="l215"], tw-passage[tags~="l218"],
-tw-passage[tags~="l220"], tw-passage[tags~="l223"], tw-passage[tags~="l225"],
-tw-passage[tags~="l228"], tw-passage[tags~="l230"], tw-passage[tags~="l234"],
-tw-passage[tags~="l235"], tw-passage[tags~="l239"], tw-passage[tags~="l240"],
-tw-passage[tags~="l243"], tw-passage[tags~="l245"], tw-passage[tags~="l248"],
-tw-passage[tags~="l250"] { 
-    text-align: justify !important; 
-    color: #000000 !important;
-    max-height: 75vh !important; 
-    overflow-y: auto !important;
-    padding: 25px !important; 
-    background-color: rgba(255, 255, 255, 0.85) !important; 
-    border-radius: 15px !important;
-    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.15) !important;
-    width: 700px !important;
-    max-width: calc(100% - 40px) !important;
-    font-size: 18px !important;
+tw-link:hover {
+    color: #ffffff !important;
 }
 
-/* ============================================================ */
-/* 8. СТРЕЛКА «НАЗАД» (ЖЕСТКО ТОЛЬКО НА ПОЯСНЕНИЯХ) */
-/* ============================================================ */
-tw-link, tw-link:link, tw-link:visited, tw-link:hover, tw-link:active,
-tw-link.visited, tw-link.visited:hover, tw-link.visited:active {
-    color: #0000FF !important;
-    transition: none !important;
-    -webkit-tap-highlight-color: transparent !important;
+/* Первый экран */
+.cloud-text {
+    background-color: rgba(30, 30, 30, 0.96) !important;
+    color: #e0e0e0 !important;
 }
 
-/* 1. ЖЕСТКО СКРЫВАЕМ СТРЕЛКУ ВЕЗДЕ ПО УМОЛЧАНИЮ */
-tw-sidebar {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
+.cloud-text::after,
+.cloud-text::before {
+    background-color: rgba(30, 30, 30, 0.96) !important;
 }
 
-/* 2. ПОКАЗЫВАЕМ ТОЛЬКО НА ЭТИХ СТРАНИЦАХ (ГДЕ ТЕКСТ ПОЯСНЕНИЙ) */
-tw-passage[tags~="l6"] tw-sidebar, tw-passage[tags~="l7"] tw-sidebar,
-tw-passage[tags~="l11"] tw-sidebar, tw-passage[tags~="l15"] tw-sidebar,
-tw-passage[tags~="l19"] tw-sidebar, tw-passage[tags~="l21"] tw-sidebar,
-tw-passage[tags~="l26"] tw-sidebar, tw-passage[tags~="l27"] tw-sidebar,
-tw-passage[tags~="l33"] tw-sidebar, tw-passage[tags~="l34"] tw-sidebar,
-tw-passage[tags~="l35"] tw-sidebar, tw-passage[tags~="l41"] tw-sidebar,
-tw-passage[tags~="l42"] tw-sidebar, tw-passage[tags~="l48"] tw-sidebar,
-tw-passage[tags~="l49"] tw-sidebar, tw-passage[tags~="l50"] tw-sidebar,
-tw-passage[tags~="l55"] tw-sidebar, tw-passage[tags~="l56"] tw-sidebar,
-tw-passage[tags~="l57"] tw-sidebar, tw-passage[tags~="l62"] tw-sidebar,
-tw-passage[tags~="l64"] tw-sidebar, tw-passage[tags~="l69"] tw-sidebar,
-tw-passage[tags~="l70"] tw-sidebar, tw-passage[tags~="l71"] tw-sidebar,
-tw-passage[tags~="l301"] tw-sidebar, tw-passage[tags~="l302"] tw-sidebar,
-tw-passage[tags~="l303"] tw-sidebar, tw-passage[tags~="l304"] tw-sidebar,
-tw-passage[tags~="l305"] tw-sidebar, tw-passage[tags~="l306"] tw-sidebar,
-tw-passage[tags~="l307"] tw-sidebar, tw-passage[tags~="l308"] tw-sidebar,
-tw-passage[tags~="l309"] tw-sidebar, tw-passage[tags~="l310"] tw-sidebar,
-tw-passage[tags~="l311"] tw-sidebar, tw-passage[tags~="l312"] tw-sidebar,
-tw-passage[tags~="l313"] tw-sidebar, tw-passage[tags~="l314"] tw-sidebar,
-tw-passage[tags~="l315"] tw-sidebar, tw-passage[tags~="l316"] tw-sidebar,
-tw-passage[tags~="l317"] tw-sidebar, tw-passage[tags~="l318"] tw-sidebar,
-tw-passage[tags~="l319"] tw-sidebar {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    z-index: 999999 !important;
-    pointer-events: auto !important;
+/* Кнопки первого экрана */
+tw-passage[tags~="l1"] tw-link {
+    background: linear-gradient(135deg, #2c3e50, #1a252f) !important;
+    border: 2px solid #4a90e2 !important;
+    color: #e0e0e0 !important;
 }
 
-tw-sidebar tw-icon[alt="Redo"] {
-    display: none !important;
-    visibility: hidden !important;
+tw-passage[tags~="l1"] tw-link:hover {
+    background: linear-gradient(135deg, #3d566e, #2c3e50) !important;
 }
 
-tw-sidebar tw-icon,
-tw-sidebar tw-icon[alt="Undo"] {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    font-size: 36px !important;
-    margin: 0 !important;
-    color: #4169E1 !important; 
-    pointer-events: auto !important;
-    background-color: #FFFFFF !important;
-    border: 2px solid #4169E1 !important;
-    border-radius: 50% !important;
-    width: 60px !important;
-    height: 60px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4) !important;
-    transition: all 0.2s ease !important;
+/* Стрелка «Назад» */
+tw-sidebar tw-icon {
+    background-color: #1e1e1e !important;
+    border-color: #4a90e2 !important;
+    color: #8ab4f8 !important;
 }
 
 tw-sidebar tw-icon:hover {
-    transform: scale(1.1) !important;
-    background-color: #F4F9FF !important; 
-    box-shadow: 0 8px 20px rgba(65, 105, 225, 0.4) !important;
+    background-color: #2a2a2a !important;
 }
 
 /* 3. ПОЗИЦИОНИРОВАНИЕ (В ЛЕВОМ ВЕРХНЕМ УГЛУ) */
