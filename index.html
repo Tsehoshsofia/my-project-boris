@@ -14,9 +14,6 @@
 /* 1. БАЗОВЫЕ НАСТРОЙКИ, ШРИФТ И ПЕРЕНОСЫ */ 
 /* ============================================================ */
 
-/* ============================================================ */
-/* 1. БАЗОВЫЕ НАСТРОЙКИ, ШРИФТ И ПЕРЕНОСЫ */
-/* ============================================================ */
 body {
     background-color: #FFFFFF !important;
 }
@@ -985,16 +982,32 @@ tw-link, tw-sidebar tw-icon {
         padding: 14px 18px !important;
         bottom: 1vh !important;
     }
+    /* ============================================================ */
+/* ФОН-ОБЛОЖКА ДЛЯ ЭКРАНА «НАЧАЛО» (КАК НА ГЛАВНОМ ЭКРАНЕ) */
+/* ============================================================ */
+tw-story[tags~="sit_start"] {
+    background-image: url("Борис.jpeg") !important;
+    background-size: cover !important;
+    background-position: 55% center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Карточка чуть ниже, чтобы не закрывать лицо Бориса */
+tw-passage[tags~="sit_start"] {
+    bottom: 3vh !important;
+    max-height: 72vh !important;
+    background-color: rgba(255, 255, 255, 0.86) !important;
+}
 
 }
 </style><script role="script" id="twine-user-script" type="text/twine-javascript"></script><tw-tag name="l1" color="green"></tw-tag><tw-tag name="l2" color="purple"></tw-tag><tw-tag name="l3" color="green"></tw-tag><tw-tag name="l4" color="green"></tw-tag><tw-tag name="l15" color="purple"></tw-tag>
 <tw-passagedata pid="1" name="Борис" tags="l1" position="800,100" size="100,100">(set: $history to (a:), $correct to 0, $wrong to 0, $perfect to true, $attemptHistory to (a:), $resetFlag to true, $attempts to 0)<div class="cloud-text">Здравствуйте. Я Борис - преподаватель дисциплины «Техническая эксплуатация автомобилей» и автоэксперт. Провожу экспертизы и готов поделиться опытом. В автосервисе произошли сбои: клиенты жалуются на перегрев, отказы тормозов и поломки в пути. Ваша задача - разобраться в устройстве узлов и найти ошибки.</div>
 [[Начать диагностику->Устройство: Начало]]</tw-passagedata>
 
-<tw-passagedata pid="200" name="Устройство: Начало" tags="sit" position="800,3000" size="100,100">
+<tw-passagedata pid="200" name="Устройство: Начало" tags="sit sit_start" position="800,3000" size="100,100">
 <h2>Инциденты в автосервисе</h2>
 За одну смену в сервис поступили жалобы: двигатель перегревается, автомобиль плохо тормозит, сцепление буксует, а один из клиентов уехал с неисправной подвеской.<br><br>
-Вы - команда мастеров и диагностов. Ваша задача - определить неисправность узла, выбрать правильное решение и объяснить, как не допустить поломки.<br><br>
+Вы — команда мастеров и диагностов. Ваша задача — определить неисправность узла, выбрать правильное решение и объяснить, как не допустить поломки.<br><br>
 [[Начать расследование->Устройство: Ситуация 1]]
 </tw-passagedata>
 
