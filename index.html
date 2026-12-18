@@ -1004,10 +1004,10 @@ tw-passage[tags~="sit_start"] {
 (function() {
     'use strict';
 
-    if (window.__autoQuestDashboardLoaded) return;
-    window.__autoQuestDashboardLoaded = true;
+    if (window.__aqdLoaded) return;
+    window.__aqdLoaded = true;
 
-    const STORAGE_KEY = 'auto_quest_dashboard_v1';
+    const STORAGE_KEY = 'auto_quest_telemetry_v2';
     const TOTAL_QUESTIONS = 10;
 
     const stats = {
@@ -1018,240 +1018,797 @@ tw-passage[tags~="sit_start"] {
         passages: [],
         errors: [],
         sessions: 0,
+        runs: 0,
         completed: false
     };
 
-    let currentPassageKey = null;
-    let currentPassageStart = null;
+    let currentKey = null;
+    let currentStart = null;
     let uiCreated = false;
+    let recordTimer = null;
+    let lastIsStart = false;
 
-    // ---------- Хранилище ----------
+    // ---------- Безопасное хранилище (работает даже в строгих iframe) ----------
+    function safeGet(k) {
+        try { return localStorage.getItem(k); } catch (e) { return null; }
+    }
+    function safeSet(k, v) {
+        try { localStorage.setItem(k, v); } catch (e) {}
+    }
+    function safeRemove(k) {
+        try { localStorage.removeItem(k); } catch (e) {}
+    }
+    function safeSessionGet(k) {
+        try { return sessionStorage.getItem(k); } catch (e) { return null; }
+    }
+    function safeSessionSet(k, v) {
+        try { sessionStorage.setItem(k, v); } catch (e) {}
+    }
+
     function loadStats() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
+        const raw = safeGet(STORAGE_KEY);
+        if (raw) {
+            try {
                 const parsed = JSON.parse(raw);
                 Object.assign(stats, parsed);
                 if (!Array.isArray(stats.passages)) stats.passages = [];
                 if (!Array.isArray(stats.errors)) stats.errors = [];
-            }
-            stats.sessions = (stats.sessions || 0) + 1;
-        } catch (e) {}
+            } catch (e) {}
+        }
+        stats.sessions = (stats.sessions || 0) + 1;
+        if (!stats.runs) stats.runs = 1;
+        safeSet(STORAGE_KEY, JSON.stringify(stats));
     }
 
     function saveStats() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) {}
+        safeSet(STORAGE_KEY, JSON.stringify(stats));
     }
 
-    // ---------- Отслеживание переходов (исправлено под Harlowe 3) ----------
+    // ---------- Определение текущего экрана (устойчиво к Harlowe 3) ----------
     function getPassageInfo() {
-        const el = document.querySelector('tw-passage');
+        const passageEl = document.querySelector('tw-passage');
+        const storyEl = document.querySelector('tw-story');
+        const el = passageEl || storyEl;
         if (!el) return null;
 
-        const storyEl = document.querySelector('tw-story');
-        const passageTags = el.getAttribute('tags') || '';
-        const storyTags = storyEl ? (storyEl.getAttribute('tags') || '') : '';
-        const tags = (passageTags || storyTags).split(/\s+/).filter(Boolean);
+        const pTags = passageEl ? (passageEl.getAttribute('tags') || '') : '';
+        const sTags = storyEl ? (storyEl.getAttribute('tags') || '') : '';
+        const tags = (pTags + ' ' + sTags).split(/\s+/).filter(Boolean);
 
         const headingEl = el.querySelector('h1, h2, h3');
-        const headingText = headingEl ? (headingEl.innerText || headingEl.textContent || '').trim() : '';
-        const fullText = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
-        const name = headingText || fullText.slice(0, 60) || 'Экран';
+        const heading = headingEl ? (headingEl.innerText || headingEl.textContent || '').trim() : '';
+        const fullText = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
 
-        const hasSuccess = !!el.querySelector('.success-word') || tags.includes('l3');
-        const hasError = !!el.querySelector('.error-word') || tags.includes('l4');
-        const linksCount = el.querySelectorAll('tw-link').length;
-        const isQuestion = tags.includes('l2') || (linksCount >= 3 && !hasSuccess && !hasError);
+        // Игнорируем пустой промежуточный кадр во время перехода Harlowe
+        const linksCount = el.querySelectorAll('tw-link, a').length;
+        if (fullText.length < 5 && linksCount === 0) return null;
 
-        const key = name + '|' + tags.join(',') + '|' + fullText.slice(0, 100) + '|' + hasSuccess + '|' + hasError;
+        const name = heading || fullText.slice(0, 55) || 'Экран';
 
-        return { name, tags, hasSuccess, hasError, isQuestion, fullText, key };
+        const hasSuccessClass = !!el.querySelector('.success-word');
+        const hasErrorClass = !!el.querySelector('.error-word');
+        const hasSuccessText = /(?:^|\s)Верно(?:\s|$|!|\.)/.test(fullText) && !/Не\s*верно/i.test(fullText);
+        const hasErrorText = /Не\s*верно/i.test(fullText);
+
+        const hasSuccess = hasSuccessClass || tags.includes('l3') || hasSuccessText;
+        const hasError = hasErrorClass || tags.includes('l4') || hasErrorText;
+
+        const isExplanation = tags.includes('l15') || /Рекомендация:/i.test(fullText);
+        const isQuestion = tags.includes('l2') || (linksCount >= 3 && !hasSuccess && !hasError && !isExplanation);
+
+        const isFinal = /Напутствие от Бориса/i.test(fullText) ||
+                        /Квест завершён/i.test(fullText) ||
+                        /Финал/i.test(name);
+
+        const isStart = tags.includes('l1') || /Здравствуйте\.\s*Я Борис/i.test(fullText);
+
+        const key = [
+            tags.slice().sort().join(','),
+            name,
+            fullText.slice(0, 80),
+            hasSuccess ? '1' : '0',
+            hasError ? '1' : '0'
+        ].join('|');
+
+        return {
+            name,
+            tags,
+            fullText,
+            hasSuccess,
+            hasError,
+            isExplanation,
+            isQuestion,
+            isFinal,
+            isStart,
+            key
+        };
     }
 
     function closeCurrentPassage() {
-        if (!currentPassageStart) return;
-        const elapsed = (Date.now() - currentPassageStart) / 1000;
+        if (!currentStart) return;
+        const elapsed = Math.max(0, (Date.now() - currentStart) / 1000);
         stats.totalTimeSeconds = (stats.totalTimeSeconds || 0) + elapsed;
         if (stats.passages.length > 0) {
             stats.passages[stats.passages.length - 1].duration = elapsed;
         }
-        currentPassageStart = null;
+        currentStart = null;
         saveStats();
     }
 
     function recordPassage() {
         const info = getPassageInfo();
-        if (!info || info.key === currentPassageKey) return;
+        if (!info || info.key === currentKey) return;
 
         closeCurrentPassage();
-        currentPassageKey = info.key;
-        currentPassageStart = Date.now();
+        currentKey = info.key;
+        currentStart = Date.now();
+
+        // Если вернулись на старт после прохождения — фиксируем новый заход, но НЕ стираем ошибки
+        if (info.isStart) {
+            if (!lastIsStart && (stats.questionAttempts > 0 || stats.wrong > 0 || stats.correct > 0)) {
+                stats.runs = (stats.runs || 1) + 1;
+            }
+            lastIsStart = true;
+        } else {
+            lastIsStart = false;
+        }
 
         stats.passages.push({
             name: info.name,
             tags: info.tags,
             timestamp: Date.now(),
-            duration: 0
+            duration: 0,
+            status: info.hasError ? 'error' : (info.hasSuccess ? 'correct' : (info.isQuestion ? 'question' : (info.isExplanation ? 'explain' : 'info')))
         });
-        if (stats.passages.length > 200) stats.passages = stats.passages.slice(-200);
+        if (stats.passages.length > 250) stats.passages = stats.passages.slice(-250);
 
-        if (info.hasSuccess) {
-            stats.correct++;
-        } else if (info.hasError) {
-            stats.wrong++;
+        if (info.hasError) {
+            stats.wrong = (stats.wrong || 0) + 1;
             stats.errors.push({ passage: info.name, timestamp: Date.now() });
             if (stats.errors.length > 100) stats.errors = stats.errors.slice(-100);
+        } else if (info.hasSuccess) {
+            stats.correct = (stats.correct || 0) + 1;
         }
 
-        if (info.isQuestion) stats.questionAttempts++;
+        if (info.isQuestion) {
+            stats.questionAttempts = (stats.questionAttempts || 0) + 1;
+        }
 
-        const isFinal = info.name.includes('Финал') ||
-                        info.name.includes('Напутствие') ||
-                        info.fullText.includes('Напутствие от Бориса') ||
-                        info.fullText.includes('Квест завершён');
-
-        if (isFinal) {
+        if (info.isFinal) {
             stats.completed = true;
-            if (!sessionStorage.getItem('dash_auto_opened')) {
-                sessionStorage.setItem('dash_auto_opened', '1');
-                setTimeout(openDashboard, 450);
+            if (!safeSessionGet('aqd_auto_opened')) {
+                safeSessionSet('aqd_auto_opened', '1');
+                setTimeout(openDashboard, 500);
             }
         }
 
         saveStats();
-        updateDashboardUI();
+        refreshIfOpen();
     }
 
-    // ---------- UI ----------
+    function scheduleRecord(delay) {
+        if (recordTimer) clearTimeout(recordTimer);
+        recordTimer = setTimeout(recordPassage, delay || 120);
+    }
+
+    // ---------- SVG-иконки ----------
+    const ICONS = {
+        chart: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line><line x1="2" y1="20" x2="22" y2="20"></line></svg>',
+        close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+        clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+        target: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>',
+        alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+        check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+        layers: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>',
+        download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>'
+    };
+
+    // ---------- Стили (профессиональная тёмная панель телеметрии) ----------
+    function injectStyles() {
+        if (document.getElementById('aqd-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'aqd-styles';
+        style.textContent = `
+            .aqd-fab {
+                position: fixed !important;
+                top: 20px !important;
+                right: 20px !important;
+                z-index: 2147483646 !important;
+                width: 52px !important;
+                height: 52px !important;
+                border-radius: 14px !important;
+                border: 1px solid rgba(56, 189, 248, 0.45) !important;
+                background: linear-gradient(145deg, #1E293B, #0F172A) !important;
+                color: #38BDF8 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                cursor: pointer !important;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 0 4px rgba(56,189,248,0.08) !important;
+                transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+                padding: 0 !important;
+                line-height: 1 !important;
+            }
+            .aqd-fab:hover {
+                transform: translateY(-2px) !important;
+                border-color: rgba(56, 189, 248, 0.85) !important;
+                box-shadow: 0 12px 28px rgba(0,0,0,0.55), 0 0 18px rgba(56,189,248,0.35) !important;
+            }
+            .aqd-overlay {
+                position: fixed !important;
+                inset: 0 !important;
+                z-index: 2147483647 !important;
+                background: rgba(2, 6, 23, 0.78) !important;
+                backdrop-filter: blur(6px) !important;
+                -webkit-backdrop-filter: blur(6px) !important;
+                display: none !important;
+                align-items: center !important;
+                justify-content: center !important;
+                padding: 20px !important;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif !important;
+                box-sizing: border-box !important;
+            }
+            .aqd-overlay.aqd-open {
+                display: flex !important;
+            }
+            .aqd-panel {
+                width: 100% !important;
+                max-width: 860px !important;
+                max-height: 90vh !important;
+                overflow-y: auto !important;
+                background: linear-gradient(180deg, #0F172A 0%, #111827 100%) !important;
+                border: 1px solid rgba(148, 163, 184, 0.2) !important;
+                border-radius: 20px !important;
+                box-shadow: 0 24px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+                color: #E2E8F0 !important;
+                box-sizing: border-box !important;
+                font-size: 14px !important;
+                line-height: 1.45 !important;
+                text-align: left !important;
+            }
+            .aqd-panel * {
+                box-sizing: border-box !important;
+            }
+            .aqd-header {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: flex-start !important;
+                padding: 22px 26px 18px !important;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+                background: radial-gradient(ellipse at top left, rgba(56, 189, 248, 0.12), transparent 60%) !important;
+            }
+            .aqd-kicker {
+                font-size: 11px !important;
+                letter-spacing: 0.12em !important;
+                text-transform: uppercase !important;
+                color: #38BDF8 !important;
+                font-weight: 700 !important;
+                margin-bottom: 5px !important;
+            }
+            .aqd-title {
+                margin: 0 !important;
+                font-size: 22px !important;
+                font-weight: 700 !important;
+                color: #F8FAFC !important;
+                letter-spacing: -0.01em !important;
+                font-family: inherit !important;
+            }
+            .aqd-subtitle {
+                margin-top: 4px !important;
+                font-size: 12.5px !important;
+                color: #94A3B8 !important;
+            }
+            .aqd-header-right {
+                display: flex !important;
+                align-items: center !important;
+                gap: 12px !important;
+            }
+            .aqd-status-badge {
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                padding: 5px 10px !important;
+                border-radius: 999px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.04em !important;
+                text-transform: uppercase !important;
+                background: rgba(16, 185, 129, 0.12) !important;
+                color: #34D399 !important;
+                border: 1px solid rgba(16, 185, 129, 0.3) !important;
+            }
+            .aqd-status-badge.progress {
+                background: rgba(56, 189, 248, 0.12) !important;
+                color: #38BDF8 !important;
+                border-color: rgba(56, 189, 248, 0.3) !important;
+            }
+            .aqd-status-dot {
+                width: 7px !important;
+                height: 7px !important;
+                border-radius: 50% !important;
+                background: currentColor !important;
+                box-shadow: 0 0 8px currentColor !important;
+            }
+            .aqd-close {
+                width: 36px !important;
+                height: 36px !important;
+                border-radius: 10px !important;
+                border: 1px solid rgba(148, 163, 184, 0.2) !important;
+                background: rgba(30, 41, 59, 0.6) !important;
+                color: #94A3B8 !important;
+                cursor: pointer !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                transition: all 0.15s ease !important;
+                padding: 0 !important;
+            }
+            .aqd-close:hover {
+                background: rgba(51, 65, 85, 0.8) !important;
+                color: #F8FAFC !important;
+            }
+            .aqd-body {
+                padding: 22px 26px 24px !important;
+            }
+            .aqd-kpi-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 12px !important;
+                margin-bottom: 20px !important;
+            }
+            .aqd-kpi {
+                background: rgba(30, 41, 59, 0.55) !important;
+                border: 1px solid rgba(148, 163, 184, 0.15) !important;
+                border-radius: 14px !important;
+                padding: 15px 16px !important;
+            }
+            .aqd-kpi-label {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                font-size: 10.5px !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.08em !important;
+                color: #94A3B8 !important;
+                font-weight: 600 !important;
+                margin-bottom: 8px !important;
+            }
+            .aqd-kpi-value {
+                font-size: 25px !important;
+                font-weight: 700 !important;
+                color: #F8FAFC !important;
+                font-variant-numeric: tabular-nums !important;
+                line-height: 1.1 !important;
+            }
+            .aqd-kpi-value.blue { color: #38BDF8 !important; }
+            .aqd-kpi-value.green { color: #34D399 !important; }
+            .aqd-kpi-value.red { color: #F87171 !important; }
+            .aqd-kpi-value.amber { color: #FBBF24 !important; }
+            .aqd-kpi-sub {
+                margin-top: 6px !important;
+                font-size: 11.5px !important;
+                color: #64748B !important;
+            }
+            .aqd-progress-box {
+                background: rgba(30, 41, 59, 0.45) !important;
+                border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                border-radius: 14px !important;
+                padding: 15px 18px !important;
+                margin-bottom: 20px !important;
+            }
+            .aqd-progress-top {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                margin-bottom: 9px !important;
+            }
+            .aqd-progress-title {
+                font-size: 12px !important;
+                font-weight: 600 !important;
+                color: #CBD5E1 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.06em !important;
+            }
+            .aqd-progress-pct {
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                color: #38BDF8 !important;
+                font-variant-numeric: tabular-nums !important;
+            }
+            .aqd-progress-track {
+                height: 8px !important;
+                background: #1E293B !important;
+                border-radius: 999px !important;
+                overflow: hidden !important;
+            }
+            .aqd-progress-fill {
+                height: 100% !important;
+                border-radius: 999px !important;
+                background: linear-gradient(90deg, #0EA5E9, #38BDF8, #34D399) !important;
+                box-shadow: 0 0 12px rgba(56, 189, 248, 0.45) !important;
+                transition: width 0.35s ease !important;
+            }
+            .aqd-columns {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 16px !important;
+                margin-bottom: 20px !important;
+            }
+            .aqd-section {
+                background: rgba(15, 23, 42, 0.6) !important;
+                border: 1px solid rgba(148, 163, 184, 0.14) !important;
+                border-radius: 14px !important;
+                padding: 15px 16px !important;
+                min-height: 150px !important;
+            }
+            .aqd-section-title {
+                display: flex !important;
+                align-items: center !important;
+                gap: 7px !important;
+                font-size: 11.5px !important;
+                font-weight: 700 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.08em !important;
+                color: #94A3B8 !important;
+                margin-bottom: 12px !important;
+                padding-bottom: 8px !important;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+            }
+            .aqd-scroll {
+                max-height: 185px !important;
+                overflow-y: auto !important;
+                padding-right: 4px !important;
+            }
+            .aqd-error-row {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                padding: 7px 0 !important;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.09) !important;
+                font-size: 12.5px !important;
+                color: #E2E8F0 !important;
+                gap: 10px !important;
+            }
+            .aqd-error-row:last-child { border-bottom: none !important; }
+            .aqd-error-count {
+                background: rgba(239, 68, 68, 0.16) !important;
+                color: #F87171 !important;
+                border: 1px solid rgba(239, 68, 68, 0.35) !important;
+                padding: 2px 8px !important;
+                border-radius: 999px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                white-space: nowrap !important;
+            }
+            .aqd-ok-box {
+                display: flex !important;
+                align-items: center !important;
+                gap: 10px !important;
+                color: #34D399 !important;
+                background: rgba(16, 185, 129, 0.08) !important;
+                border: 1px solid rgba(16, 185, 129, 0.22) !important;
+                border-radius: 10px !important;
+                padding: 12px 14px !important;
+                font-size: 12.5px !important;
+                font-weight: 500 !important;
+            }
+            .aqd-log-row {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                padding: 6px 0 !important;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.09) !important;
+                font-size: 12px !important;
+                gap: 10px !important;
+            }
+            .aqd-log-row:last-child { border-bottom: none !important; }
+            .aqd-log-left {
+                display: flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                min-width: 0 !important;
+            }
+            .aqd-log-dot {
+                width: 7px !important;
+                height: 7px !important;
+                border-radius: 50% !important;
+                flex-shrink: 0 !important;
+            }
+            .aqd-dot-correct { background: #34D399 !important; }
+            .aqd-dot-error { background: #F87171 !important; }
+            .aqd-dot-question { background: #38BDF8 !important; }
+            .aqd-dot-explain { background: #FBBF24 !important; }
+            .aqd-dot-info { background: #64748B !important; }
+            .aqd-log-name {
+                color: #CBD5E1 !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+            }
+            .aqd-log-time {
+                color: #64748B !important;
+                font-size: 11px !important;
+                font-variant-numeric: tabular-nums !important;
+                white-space: nowrap !important;
+            }
+            .aqd-footer {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                gap: 12px !important;
+                padding-top: 16px !important;
+                border-top: 1px solid rgba(148, 163, 184, 0.14) !important;
+                flex-wrap: wrap !important;
+            }
+            .aqd-meta {
+                font-size: 12px !important;
+                color: #64748B !important;
+            }
+            .aqd-actions {
+                display: flex !important;
+                gap: 8px !important;
+                flex-wrap: wrap !important;
+            }
+            .aqd-btn {
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                padding: 8px 13px !important;
+                border-radius: 9px !important;
+                font-size: 12px !important;
+                font-weight: 600 !important;
+                cursor: pointer !important;
+                transition: all 0.15s ease !important;
+                font-family: inherit !important;
+                border: 1px solid rgba(148, 163, 184, 0.25) !important;
+                background: rgba(30, 41, 59, 0.7) !important;
+                color: #CBD5E1 !important;
+            }
+            .aqd-btn:hover {
+                background: rgba(51, 65, 85, 0.9) !important;
+                color: #F8FAFC !important;
+            }
+            .aqd-btn-danger {
+                border-color: rgba(239, 68, 68, 0.35) !important;
+                color: #F87171 !important;
+                background: rgba(239, 68, 68, 0.08) !important;
+            }
+            .aqd-btn-danger:hover {
+                background: rgba(239, 68, 68, 0.2) !important;
+                color: #FCA5A5 !important;
+            }
+            @media (max-width: 680px) {
+                .aqd-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+                .aqd-columns { grid-template-columns: 1fr !important; }
+                .aqd-header { padding: 16px 16px 14px !important; }
+                .aqd-body { padding: 16px !important; }
+                .aqd-title { font-size: 18px !important; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // ---------- Создание UI ----------
     function createDashboardUI() {
-        if (document.getElementById('dash-toggle-btn')) return;
+        if (document.getElementById('aqd-fab')) return;
+        injectStyles();
 
         const btn = document.createElement('button');
-        btn.id = 'dash-toggle-btn';
-        btn.textContent = '📊';
-        btn.title = 'Статистика прохождения';
-        btn.style.cssText = 'position:fixed !important;top:20px !important;right:20px !important;z-index:2147483646 !important;width:52px !important;height:52px !important;border-radius:50% !important;border:2px solid #4169E1 !important;background:#fff !important;color:#4169E1 !important;font-size:24px !important;cursor:pointer !important;box-shadow:0 4px 12px rgba(0,0,0,0.35) !important;padding:0 !important;line-height:1 !important;display:block !important;';
-        btn.onmouseenter = () => btn.style.transform = 'scale(1.1)';
-        btn.onmouseleave = () => btn.style.transform = 'scale(1)';
+        btn.id = 'aqd-fab';
+        btn.className = 'aqd-fab';
+        btn.title = 'Протокол диагностики';
+        btn.innerHTML = ICONS.chart;
         btn.onclick = openDashboard;
         document.body.appendChild(btn);
 
         const overlay = document.createElement('div');
-        overlay.id = 'dash-overlay';
-        overlay.style.cssText = 'position:fixed !important;top:0 !important;left:0 !important;right:0 !important;bottom:0 !important;z-index:2147483647 !important;background:rgba(0,0,0,0.7) !important;display:none;align-items:center !important;justify-content:center !important;padding:20px !important;font-family:Arial,sans-serif !important;';
+        overlay.id = 'aqd-overlay';
+        overlay.className = 'aqd-overlay';
         overlay.onclick = (e) => { if (e.target === overlay) closeDashboard(); };
         overlay.innerHTML = `
-            <div style="background:#fff;border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.4);box-sizing:border-box;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                    <h2 style="margin:0;color:#111;font-family:Georgia,serif;font-size:22px;">📊 Статистика прохождения</h2>
-                    <button id="dash-close" style="background:none;border:none;font-size:24px;cursor:pointer;color:#666;padding:4px 8px;">✕</button>
+            <div class="aqd-panel">
+                <div class="aqd-header">
+                    <div>
+                        <div class="aqd-kicker">Телеметрия / Отчёт по диагностике</div>
+                        <h2 class="aqd-title">Протокол прохождения квеста</h2>
+                        <div class="aqd-subtitle">Дисциплина: «Техническая эксплуатация автомобилей»</div>
+                    </div>
+                    <div class="aqd-header-right">
+                        <div class="aqd-status-badge" id="aqd-status-badge">
+                            <span class="aqd-status-dot"></span>
+                            <span id="aqd-status-text">В ПРОЦЕССЕ</span>
+                        </div>
+                        <button class="aqd-close" id="aqd-close" title="Закрыть">${ICONS.close}</button>
+                    </div>
                 </div>
-                <div id="dash-content"></div>
+                <div class="aqd-body">
+                    <div id="aqd-content"></div>
+                </div>
             </div>`;
         document.body.appendChild(overlay);
-        document.getElementById('dash-close').onclick = closeDashboard;
+        document.getElementById('aqd-close').onclick = closeDashboard;
     }
 
     function openDashboard() {
-        const o = document.getElementById('dash-overlay');
-        if (o) { o.style.display = 'flex'; updateDashboardUI(); }
+        const o = document.getElementById('aqd-overlay');
+        if (o) {
+            o.classList.add('aqd-open');
+            updateDashboardUI();
+        }
     }
 
     function closeDashboard() {
-        const o = document.getElementById('dash-overlay');
-        if (o) o.style.display = 'none';
+        const o = document.getElementById('aqd-overlay');
+        if (o) o.classList.remove('aqd-open');
+    }
+
+    function refreshIfOpen() {
+        const o = document.getElementById('aqd-overlay');
+        if (o && o.classList.contains('aqd-open')) {
+            updateDashboardUI();
+        }
     }
 
     function formatDuration(s) {
-        s = Math.round(s);
-        if (s < 60) return s + ' сек';
-        return Math.floor(s / 60) + ' мин ' + (s % 60) + ' сек';
+        s = Math.max(0, Math.round(s));
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        if (m === 0) return sec + ' сек';
+        return m + ' мин ' + (sec < 10 ? '0' + sec : sec) + ' сек';
     }
 
     function updateDashboardUI() {
-        const el = document.getElementById('dash-content');
+        const el = document.getElementById('aqd-content');
         if (!el) return;
 
-        const currentElapsed = currentPassageStart ? (Date.now() - currentPassageStart) / 1000 : 0;
+        const statusBadge = document.getElementById('aqd-status-badge');
+        const statusText = document.getElementById('aqd-status-text');
+        if (statusBadge && statusText) {
+            if (stats.completed) {
+                statusBadge.classList.remove('progress');
+                statusText.textContent = 'ЗАВЕРШЕНО';
+            } else {
+                statusBadge.classList.add('progress');
+                statusText.textContent = 'В ПРОЦЕССЕ';
+            }
+        }
+
+        const currentElapsed = currentStart ? (Date.now() - currentStart) / 1000 : 0;
         const totalTime = (stats.totalTimeSeconds || 0) + currentElapsed;
-        const total = stats.correct + stats.wrong;
-        const accuracy = total > 0 ? Math.round((stats.correct / total) * 100) : 0;
-        const done = Math.min(stats.questionAttempts, TOTAL_QUESTIONS);
+        const totalAnswers = (stats.correct || 0) + (stats.wrong || 0);
+        const accuracy = totalAnswers > 0 ? Math.round((stats.correct / totalAnswers) * 100) : 0;
+        const done = Math.min(stats.questionAttempts || 0, TOTAL_QUESTIONS);
         const progress = Math.round((done / TOTAL_QUESTIONS) * 100);
 
+        const accClass = totalAnswers === 0 ? '' : (accuracy >= 80 ? 'green' : (accuracy >= 50 ? 'amber' : 'red'));
+
         const errorByPassage = {};
-        stats.errors.forEach(e => errorByPassage[e.passage] = (errorByPassage[e.passage] || 0) + 1);
+        (stats.errors || []).forEach(e => {
+            if (!e || !e.passage) return;
+            errorByPassage[e.passage] = (errorByPassage[e.passage] || 0) + 1;
+        });
         const sortedErrors = Object.entries(errorByPassage).sort((a, b) => b[1] - a[1]);
 
-        let errorsHtml = stats.errors.length === 0
-            ? '<p style="color:#38A169;font-style:italic;margin:0;">Ошибок нет — отличный результат! 🎉</p>'
-            : '<div style="font-size:13px;max-height:180px;overflow-y:auto;">' +
-              sortedErrors.map(([n, c]) =>
-                `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;"><span>${n}</span><span style="color:#E53E3E;font-weight:bold;">${c}×</span></div>`
-              ).join('') + '</div>';
+        let errorsHtml = '';
+        if (sortedErrors.length === 0) {
+            errorsHtml = `<div class="aqd-ok-box">${ICONS.check}<span>Ошибок не зафиксировано — все решения приняты корректно.</span></div>`;
+        } else {
+            errorsHtml = '<div class="aqd-scroll">' + sortedErrors.map(([n, c]) =>
+                `<div class="aqd-error-row"><span>${n}</span><span class="aqd-error-count">${c} раз</span></div>`
+            ).join('') + '</div>';
+        }
 
-        const recent = stats.passages.slice(-20).reverse();
-        const timelineHtml = '<div style="font-size:12px;max-height:200px;overflow-y:auto;">' +
-            recent.map(p => {
-                let icon = '📖';
-                if (p.tags.includes('l3')) icon = '✅';
-                else if (p.tags.includes('l4')) icon = '❌';
-                else if (p.tags.includes('l2')) icon = '❓';
-                else if (p.tags.includes('l15')) icon = '💡';
+        const recent = (stats.passages || []).slice(-25).reverse();
+        let timelineHtml = '';
+        if (recent.length === 0) {
+            timelineHtml = '<div style="color:#64748B;font-size:12px;">Журнал пока пуст</div>';
+        } else {
+            timelineHtml = '<div class="aqd-scroll">' + recent.map(p => {
+                const st = p.status || 'info';
                 const dur = p.duration ? formatDuration(p.duration) : '…';
-                return `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f5f5f5;"><span>${icon} ${p.name}</span><span style="color:#999;">${dur}</span></div>`;
+                return `<div class="aqd-log-row">
+                    <div class="aqd-log-left">
+                        <span class="aqd-log-dot aqd-dot-${st}"></span>
+                        <span class="aqd-log-name">${p.name || 'Экран'}</span>
+                    </div>
+                    <span class="aqd-log-time">${dur}</span>
+                </div>`;
             }).join('') + '</div>';
+        }
 
         el.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;">
-                <div style="background:#F4F9FF;border:2px solid #4169E1;border-radius:10px;padding:14px;text-align:center;">
-                    <div style="font-size:12px;color:#666;">Время в игре</div>
-                    <div style="font-size:20px;font-weight:bold;color:#4169E1;">${formatDuration(totalTime)}</div>
+            <div class="aqd-kpi-grid">
+                <div class="aqd-kpi">
+                    <div class="aqd-kpi-label">${ICONS.clock} Время в системе</div>
+                    <div class="aqd-kpi-value blue">${formatDuration(totalTime)}</div>
+                    <div class="aqd-kpi-sub">Суммарно по всем сессиям</div>
                 </div>
-                <div style="background:#F0FFF4;border:2px solid #38A169;border-radius:10px;padding:14px;text-align:center;">
-                    <div style="font-size:12px;color:#666;">Точность</div>
-                    <div style="font-size:20px;font-weight:bold;color:#38A169;">${accuracy}%</div>
+                <div class="aqd-kpi">
+                    <div class="aqd-kpi-label">${ICONS.target} Точность решений</div>
+                    <div class="aqd-kpi-value ${accClass}">${accuracy}%</div>
+                    <div class="aqd-kpi-sub">Верно: ${stats.correct || 0} из ${totalAnswers}</div>
                 </div>
-                <div style="background:#FFF5F5;border:2px solid #E53E3E;border-radius:10px;padding:14px;text-align:center;">
-                    <div style="font-size:12px;color:#666;">Ошибок</div>
-                    <div style="font-size:20px;font-weight:bold;color:#E53E3E;">${stats.wrong}</div>
+                <div class="aqd-kpi">
+                    <div class="aqd-kpi-label">${ICONS.alert} Ошибки</div>
+                    <div class="aqd-kpi-value red">${stats.wrong || 0}</div>
+                    <div class="aqd-kpi-sub">Неверных выборов</div>
                 </div>
-                <div style="background:#FFFAF0;border:2px solid #DD6B20;border-radius:10px;padding:14px;text-align:center;">
-                    <div style="font-size:12px;color:#666;">Вопросов пройдено</div>
-                    <div style="font-size:20px;font-weight:bold;color:#DD6B20;">${done} / ${TOTAL_QUESTIONS}</div>
-                </div>
-            </div>
-
-            <div style="margin-bottom:18px;">
-                <div style="font-size:13px;color:#333;margin-bottom:6px;font-weight:bold;">Прогресс квеста</div>
-                <div style="background:#eee;border-radius:10px;height:22px;overflow:hidden;">
-                    <div style="background:linear-gradient(90deg,#4169E1,#38A169);height:100%;width:${progress}%;transition:width 0.4s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:bold;">${progress}%</div>
+                <div class="aqd-kpi">
+                    <div class="aqd-kpi-label">${ICONS.layers} Вопросы</div>
+                    <div class="aqd-kpi-value amber">${done} / ${TOTAL_QUESTIONS}</div>
+                    <div class="aqd-kpi-sub">Пройдено этапов</div>
                 </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-                <div>
-                    <div style="font-size:13px;color:#333;margin-bottom:6px;font-weight:bold;">❌ Где были ошибки</div>
+            <div class="aqd-progress-box">
+                <div class="aqd-progress-top">
+                    <span class="aqd-progress-title">Прогресс расследования</span>
+                    <span class="aqd-progress-pct">${progress}%</span>
+                </div>
+                <div class="aqd-progress-track">
+                    <div class="aqd-progress-fill" style="width:${progress}%"></div>
+                </div>
+            </div>
+
+            <div class="aqd-columns">
+                <div class="aqd-section">
+                    <div class="aqd-section-title">${ICONS.alert} Анализ ошибок по этапам</div>
                     ${errorsHtml}
                 </div>
-                <div>
-                    <div style="font-size:13px;color:#333;margin-bottom:6px;font-weight:bold;">📜 Последние действия</div>
+                <div class="aqd-section">
+                    <div class="aqd-section-title">${ICONS.layers} Журнал переходов</div>
                     ${timelineHtml}
                 </div>
             </div>
 
-            <div style="font-size:12px;color:#888;border-top:1px solid #eee;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span>Сессий: ${stats.sessions} · Попыток: ${stats.questionAttempts}</span>
-                <button id="dash-reset" style="background:#fff;border:1px solid #ccc;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px;color:#666;">Сбросить</button>
+            <div class="aqd-footer">
+                <div class="aqd-meta">
+                    Сессий: ${stats.sessions || 1} &nbsp;·&nbsp; Попыток ответов: ${stats.questionAttempts || 0} &nbsp;·&nbsp; Заходов: ${stats.runs || 1}
+                </div>
+                <div class="aqd-actions">
+                    <button class="aqd-btn" id="aqd-copy">${ICONS.download} Скопировать отчёт</button>
+                    <button class="aqd-btn aqd-btn-danger" id="aqd-reset">Сбросить статистику</button>
+                </div>
             </div>`;
 
-        const resetBtn = document.getElementById('dash-reset');
-        if (resetBtn) resetBtn.onclick = () => {
-            if (confirm('Сбросить всю статистику прохождения?')) {
-                localStorage.removeItem(STORAGE_KEY);
-                location.reload();
-            }
-        };
+        const resetBtn = document.getElementById('aqd-reset');
+        if (resetBtn) {
+            resetBtn.onclick = () => {
+                if (confirm('Сбросить всю статистику прохождения?')) {
+                    safeRemove(STORAGE_KEY);
+                    safeSessionSet('aqd_auto_opened', '');
+                    location.reload();
+                }
+            };
+        }
+
+        const copyBtn = document.getElementById('aqd-copy');
+        if (copyBtn) {
+            copyBtn.onclick = () => {
+                const report = [
+                    'ПРОТОКОЛ ДИАГНОСТИКИ: Техническая эксплуатация автомобилей',
+                    'Дата: ' + new Date().toLocaleString('ru-RU'),
+                    'Время: ' + formatDuration(totalTime),
+                    'Точность: ' + accuracy + '%',
+                    'Верно: ' + (stats.correct || 0),
+                    'Ошибок: ' + (stats.wrong || 0),
+                    'Вопросов пройдено: ' + done + '/' + TOTAL_QUESTIONS,
+                    '',
+                    'Ошибки по этапам:',
+                    sortedErrors.length ? sortedErrors.map(([n, c]) => ` - ${n}: ${c} раз`).join('\n') : ' - нет'
+                ].join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(report).then(() => {
+                        copyBtn.textContent = 'Скопировано ✓';
+                        setTimeout(() => { copyBtn.innerHTML = ICONS.download + ' Скопировать отчёт'; }, 1600);
+                    }).catch(() => {
+                        alert(report);
+                    });
+                } else {
+                    alert(report);
+                }
+            };
+        }
     }
 
     // ---------- Запуск ----------
@@ -1266,30 +1823,27 @@ tw-passage[tags~="sit_start"] {
         loadStats();
         createDashboardUI();
 
-        const observer = new MutationObserver(recordPassage);
+        const observer = new MutationObserver(() => scheduleRecord(140));
         observer.observe(document.body, {
             childList: true,
             subtree: true,
             characterData: true,
             attributes: true,
-            attributeFilter: ['tags', 'name']
+            attributeFilter: ['tags', 'name', 'class']
         });
 
-        setInterval(recordPassage, 500);
-
         setInterval(() => {
-            if (currentPassageStart && stats.passages.length > 0) {
-                stats.passages[stats.passages.length - 1].duration = (Date.now() - currentPassageStart) / 1000;
-                saveStats();
-                const overlay = document.getElementById('dash-overlay');
-                if (overlay && overlay.style.display === 'flex') {
-                    updateDashboardUI();
-                }
+            recordPassage();
+            const o = document.getElementById('aqd-overlay');
+            if (o && o.classList.contains('aqd-open')) {
+                updateDashboardUI();
             }
-        }, 2000);
+        }, 500);
 
         window.addEventListener('beforeunload', closeCurrentPassage);
-        recordPassage();
+
+        setTimeout(recordPassage, 300);
+        setTimeout(recordPassage, 900);
     }
 
     if (document.readyState === 'loading') {
