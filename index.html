@@ -1004,6 +1004,9 @@ tw-passage[tags~="sit_start"] {
 (function() {
     'use strict';
 
+    if (window.__autoQuestDashboardLoaded) return;
+    window.__autoQuestDashboardLoaded = true;
+
     const STORAGE_KEY = 'auto_quest_dashboard_v1';
     const TOTAL_QUESTIONS = 10;
 
@@ -1018,14 +1021,20 @@ tw-passage[tags~="sit_start"] {
         completed: false
     };
 
-    let currentPassageName = null;
+    let currentPassageKey = null;
     let currentPassageStart = null;
+    let uiCreated = false;
 
     // ---------- Хранилище ----------
     function loadStats() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) Object.assign(stats, JSON.parse(raw));
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                Object.assign(stats, parsed);
+                if (!Array.isArray(stats.passages)) stats.passages = [];
+                if (!Array.isArray(stats.errors)) stats.errors = [];
+            }
             stats.sessions = (stats.sessions || 0) + 1;
         } catch (e) {}
     }
@@ -1034,14 +1043,29 @@ tw-passage[tags~="sit_start"] {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) {}
     }
 
-    // ---------- Отслеживание переходов ----------
+    // ---------- Отслеживание переходов (исправлено под Harlowe 3) ----------
     function getPassageInfo() {
         const el = document.querySelector('tw-passage');
         if (!el) return null;
-        return {
-            name: el.getAttribute('name') || '',
-            tags: (el.getAttribute('tags') || '').split(/\s+/).filter(Boolean)
-        };
+
+        const storyEl = document.querySelector('tw-story');
+        const passageTags = el.getAttribute('tags') || '';
+        const storyTags = storyEl ? (storyEl.getAttribute('tags') || '') : '';
+        const tags = (passageTags || storyTags).split(/\s+/).filter(Boolean);
+
+        const headingEl = el.querySelector('h1, h2, h3');
+        const headingText = headingEl ? (headingEl.innerText || headingEl.textContent || '').trim() : '';
+        const fullText = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
+        const name = headingText || fullText.slice(0, 60) || 'Экран';
+
+        const hasSuccess = !!el.querySelector('.success-word') || tags.includes('l3');
+        const hasError = !!el.querySelector('.error-word') || tags.includes('l4');
+        const linksCount = el.querySelectorAll('tw-link').length;
+        const isQuestion = tags.includes('l2') || (linksCount >= 3 && !hasSuccess && !hasError);
+
+        const key = name + '|' + tags.join(',') + '|' + fullText.slice(0, 100) + '|' + hasSuccess + '|' + hasError;
+
+        return { name, tags, hasSuccess, hasError, isQuestion, fullText, key };
     }
 
     function closeCurrentPassage() {
@@ -1051,15 +1075,16 @@ tw-passage[tags~="sit_start"] {
         if (stats.passages.length > 0) {
             stats.passages[stats.passages.length - 1].duration = elapsed;
         }
+        currentPassageStart = null;
         saveStats();
     }
 
     function recordPassage() {
         const info = getPassageInfo();
-        if (!info || !info.name || info.name === currentPassageName) return;
+        if (!info || info.key === currentPassageKey) return;
 
         closeCurrentPassage();
-        currentPassageName = info.name;
+        currentPassageKey = info.key;
         currentPassageStart = Date.now();
 
         stats.passages.push({
@@ -1070,29 +1095,42 @@ tw-passage[tags~="sit_start"] {
         });
         if (stats.passages.length > 200) stats.passages = stats.passages.slice(-200);
 
-        if (info.tags.includes('l3')) {
+        if (info.hasSuccess) {
             stats.correct++;
-        } else if (info.tags.includes('l4')) {
+        } else if (info.hasError) {
             stats.wrong++;
             stats.errors.push({ passage: info.name, timestamp: Date.now() });
             if (stats.errors.length > 100) stats.errors = stats.errors.slice(-100);
         }
 
-        if (info.tags.includes('l2')) stats.questionAttempts++;
-        if (info.name.includes('Финал')) stats.completed = true;
+        if (info.isQuestion) stats.questionAttempts++;
+
+        const isFinal = info.name.includes('Финал') ||
+                        info.name.includes('Напутствие') ||
+                        info.fullText.includes('Напутствие от Бориса') ||
+                        info.fullText.includes('Квест завершён');
+
+        if (isFinal) {
+            stats.completed = true;
+            if (!sessionStorage.getItem('dash_auto_opened')) {
+                sessionStorage.setItem('dash_auto_opened', '1');
+                setTimeout(openDashboard, 450);
+            }
+        }
 
         saveStats();
-        updateButtonVisibility(info.tags);
         updateDashboardUI();
     }
 
     // ---------- UI ----------
     function createDashboardUI() {
+        if (document.getElementById('dash-toggle-btn')) return;
+
         const btn = document.createElement('button');
         btn.id = 'dash-toggle-btn';
         btn.textContent = '📊';
         btn.title = 'Статистика прохождения';
-        btn.style.cssText = 'position:fixed;top:20px;right:20px;z-index:999998;width:48px;height:48px;border-radius:50%;border:2px solid #4169E1;background:#fff;color:#4169E1;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);padding:0;line-height:1;transition:transform 0.15s';
+        btn.style.cssText = 'position:fixed !important;top:20px !important;right:20px !important;z-index:2147483646 !important;width:52px !important;height:52px !important;border-radius:50% !important;border:2px solid #4169E1 !important;background:#fff !important;color:#4169E1 !important;font-size:24px !important;cursor:pointer !important;box-shadow:0 4px 12px rgba(0,0,0,0.35) !important;padding:0 !important;line-height:1 !important;display:block !important;';
         btn.onmouseenter = () => btn.style.transform = 'scale(1.1)';
         btn.onmouseleave = () => btn.style.transform = 'scale(1)';
         btn.onclick = openDashboard;
@@ -1100,7 +1138,7 @@ tw-passage[tags~="sit_start"] {
 
         const overlay = document.createElement('div');
         overlay.id = 'dash-overlay';
-        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:999999;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif';
+        overlay.style.cssText = 'position:fixed !important;top:0 !important;left:0 !important;right:0 !important;bottom:0 !important;z-index:2147483647 !important;background:rgba(0,0,0,0.7) !important;display:none;align-items:center !important;justify-content:center !important;padding:20px !important;font-family:Arial,sans-serif !important;';
         overlay.onclick = (e) => { if (e.target === overlay) closeDashboard(); };
         overlay.innerHTML = `
             <div style="background:#fff;border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.4);box-sizing:border-box;">
@@ -1112,14 +1150,6 @@ tw-passage[tags~="sit_start"] {
             </div>`;
         document.body.appendChild(overlay);
         document.getElementById('dash-close').onclick = closeDashboard;
-    }
-
-    function updateButtonVisibility(tags) {
-        const btn = document.getElementById('dash-toggle-btn');
-        if (!btn) return;
-        const isL1 = tags.includes('l1');
-        const isMobile = window.innerWidth <= 600;
-        btn.style.display = (isL1 && isMobile) ? 'none' : 'block';
     }
 
     function openDashboard() {
@@ -1226,34 +1256,47 @@ tw-passage[tags~="sit_start"] {
 
     // ---------- Запуск ----------
     function init() {
+        if (uiCreated) return;
+        if (!document.body) {
+            setTimeout(init, 100);
+            return;
+        }
+        uiCreated = true;
+
         loadStats();
         createDashboardUI();
 
         const observer = new MutationObserver(recordPassage);
         observer.observe(document.body, {
-            childList: true, subtree: true,
-            attributes: true, attributeFilter: ['name', 'tags']
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['tags', 'name']
         });
 
         setInterval(recordPassage, 500);
+
         setInterval(() => {
             if (currentPassageStart && stats.passages.length > 0) {
                 stats.passages[stats.passages.length - 1].duration = (Date.now() - currentPassageStart) / 1000;
                 saveStats();
+                const overlay = document.getElementById('dash-overlay');
+                if (overlay && overlay.style.display === 'flex') {
+                    updateDashboardUI();
+                }
             }
-        }, 5000);
+        }, 2000);
 
         window.addEventListener('beforeunload', closeCurrentPassage);
-        window.addEventListener('resize', () => {
-            const el = document.querySelector('tw-passage');
-            if (el) updateButtonVisibility((el.getAttribute('tags') || '').split(/\s+/));
-        });
-
         recordPassage();
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 })();
 </script><tw-tag name="l1" color="green"></tw-tag><tw-tag name="l2" color="purple"></tw-tag><tw-tag name="l3" color="green"></tw-tag><tw-tag name="l4" color="green"></tw-tag><tw-tag name="l15" color="purple"></tw-tag>
 <tw-passagedata pid="1" name="Борис" tags="l1" position="800,100" size="100,100">(set: $history to (a:), $correct to 0, $wrong to 0, $perfect to true, $attemptHistory to (a:), $resetFlag to true, $attempts to 0)<div class="cloud-text">Здравствуйте. Я Борис - преподаватель дисциплины «Техническая эксплуатация автомобилей» и автоэксперт. Провожу экспертизы и готов поделиться опытом. В автосервисе произошли сбои: клиенты жалуются на перегрев, отказы тормозов и поломки в пути. Ваша задача - разобраться в устройстве узлов и найти ошибки.</div>
@@ -1780,7 +1823,7 @@ tw-passage[tags~="sit_start"] {
 </div>
 </tw-passagedata>
 </tw-storydata>
-<script title="Twine engine code" data-main="harlowe">(function(){"use strict";
+<script>(function(){"use strict";
 var require,define;!function(){var e={},r={};require=function(i){var n=e[i];return n&&(r[i]=n[1].apply(void 0,n[0].map(require)),e[i]=void 0),r[i]},(define=function(r,i,n){if("function"==typeof r)return r();e[r]=[i,n]}).amd=!0}();/*!
  * https://github.com/paulmillr/es6-shim
  * @license es6-shim Copyright 2013-2016 by Paul Miller (http://paulmillr.com)
